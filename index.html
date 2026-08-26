@@ -1,48 +1,36 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
+<base target="_top">
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Dashboard Estoque</title>
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/d3@7"></script>
 <script src="https://cdn.jsdelivr.net/npm/d3-sankey@0.12.3/dist/d3-sankey.min.js"></script>
 <style>
-:root{
-  --bg:#2b2b2b; --panel:#333333; --orange:#E8791E; --orange2:#f0913f;
-  --orange-light:#f5b878; --txt:#ffffff; --txt-dim:#f0e5da;
-}
+:root{--bg:#2b2b2b;--panel:#333;--orange:#E8791E;--orange2:#f0913f;--orange-light:#f5b878;}
 *{box-sizing:border-box;margin:0;padding:0}
-body{background:var(--bg);color:var(--txt);font-family:'Segoe UI',Arial,sans-serif;padding:10px}
+body{background:var(--bg);color:#fff;font-family:'Segoe UI',Arial,sans-serif;padding:10px}
 .tabs{display:flex;gap:8px;margin-bottom:12px}
-.tab{background:var(--panel);color:var(--txt);border:none;padding:10px 22px;font-size:15px;
-  font-weight:600;border-radius:8px 8px 0 0;cursor:pointer;opacity:.55}
+.tab{background:var(--panel);color:#fff;border:none;padding:10px 22px;font-size:15px;font-weight:600;border-radius:8px 8px 0 0;cursor:pointer;opacity:.55}
 .tab.active{background:var(--orange);opacity:1}
-.screen{display:none}
-.screen.active{display:block}
-h1.title{background:var(--panel);text-align:center;padding:10px;border-radius:8px;
-  font-size:24px;letter-spacing:1px;margin-bottom:10px}
+.screen{display:none}.screen.active{display:block}
+h1.title{background:var(--panel);text-align:center;padding:10px;border-radius:8px;font-size:24px;letter-spacing:1px;margin-bottom:10px}
 .row{display:flex;gap:10px;margin-bottom:10px;flex-wrap:wrap}
-.card{background:var(--orange);border-radius:10px;padding:14px 18px;flex:1;min-width:150px;
-  display:flex;flex-direction:column;justify-content:center;position:relative}
+.card{background:var(--orange);border-radius:10px;padding:14px 18px;flex:1;min-width:150px;display:flex;flex-direction:column;justify-content:center;position:relative}
 .card .lbl{font-size:11px;font-weight:700;letter-spacing:.5px;opacity:.95}
 .card .big{font-size:34px;font-weight:800;line-height:1.05}
 .card .sub{font-size:20px;font-weight:800}
 .card .ico{position:absolute;right:16px;top:50%;transform:translateY(-50%);font-size:38px;opacity:.85}
 .panel{background:var(--orange);border-radius:12px;padding:14px 16px;margin-bottom:10px}
-.panel.dark{background:var(--panel)}
-.panel h2{font-size:13px;font-weight:700;letter-spacing:.5px;margin-bottom:10px;color:var(--txt)}
+.panel h2{font-size:13px;font-weight:700;letter-spacing:.5px;margin-bottom:10px}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.grid-side{display:grid;grid-template-columns:1fr 60px 1fr;gap:6px;align-items:center}
 .chart-box{position:relative;width:100%}
-.date-card{background:var(--orange);border-radius:10px;padding:10px;display:flex;
-  flex-direction:column;gap:6px;justify-content:center;min-width:150px;flex:0 0 auto}
-.date-card input{background:var(--orange2);border:none;color:#fff;padding:6px 8px;border-radius:5px;
-  font-size:13px}
+.date-card{background:var(--orange);border-radius:10px;padding:10px;display:flex;flex-direction:column;gap:6px;justify-content:center;min-width:150px;flex:0 0 auto}
+.date-card input{background:var(--orange2);border:none;color:#fff;padding:6px 8px;border-radius:5px;font-size:13px}
 .loading{text-align:center;padding:40px;font-size:16px;color:var(--orange-light)}
 .err{background:#7a2b2b;padding:14px;border-radius:8px;margin:10px 0}
-.center-ico{display:flex;align-items:center;justify-content:center;font-size:70px;opacity:.3}
-svg text{fill:#fff;font-size:11px;font-family:'Segoe UI',Arial}
+svg text{fill:#fff;font-size:11px}
 .sankey-node rect{stroke:#fff;stroke-width:.5}
 </style>
 </head>
@@ -55,7 +43,6 @@ svg text{fill:#fff;font-size:11px;font-family:'Segoe UI',Arial}
 
 <div id="status" class="loading">Carregando dados da planilha…</div>
 
-<!-- ============ TELA GERAL ============ -->
 <div id="geral" class="screen active" style="display:none">
   <h1 class="title">DASHBOARD ESTOQUE - GERAL</h1>
   <div class="row">
@@ -63,345 +50,186 @@ svg text{fill:#fff;font-size:11px;font-family:'Segoe UI',Arial}
     <div class="card"><div class="lbl">PALLETS ARMAZENADOS</div><div class="big" id="g_pallets">-</div><div class="ico">🛒</div></div>
     <div class="card"><div class="lbl">TOTAL DE MOVIMENTAÇÕES</div><div class="big" id="g_mov">-</div><div class="ico">📊</div></div>
     <div class="card"><div class="lbl">TOTAL DE DIVERGÊNCIAS</div><div class="big" id="g_div">-</div><div class="ico">📉</div></div>
-    <div class="date-card">
-      <input type="date" id="g_d1"><input type="date" id="g_d2">
-    </div>
+    <div class="date-card"><input type="date" id="g_d1"><input type="date" id="g_d2"></div>
   </div>
-
-  <div class="panel">
-    <h2>MOVIMENTAÇÃO DE PALLETS POR MÊS</h2>
-    <div class="chart-box" style="height:150px"><canvas id="g_palletMes"></canvas></div>
-  </div>
-
+  <div class="panel"><h2>MOVIMENTAÇÃO DE PALLETS POR MÊS</h2><div class="chart-box" style="height:150px"><canvas id="g_palletMes"></canvas></div></div>
   <div class="grid2">
-    <div class="panel"><h2>PALLETS ARMAZENADOS POR CLIENTES</h2>
-      <div class="chart-box" style="height:260px"><canvas id="g_palCli"></canvas></div></div>
-    <div class="panel"><h2>OPERAÇÕES REALIZADAS POR CLIENTES</h2>
-      <div class="chart-box" style="height:260px"><canvas id="g_opCli"></canvas></div></div>
+    <div class="panel"><h2>PALLETS ARMAZENADOS POR CLIENTES</h2><div class="chart-box" style="height:260px"><canvas id="g_palCli"></canvas></div></div>
+    <div class="panel"><h2>OPERAÇÕES REALIZADAS POR CLIENTES</h2><div class="chart-box" style="height:260px"><canvas id="g_opCli"></canvas></div></div>
   </div>
-
-  <div class="panel">
-    <h2>OPERAÇÕES POR MÊS</h2>
-    <div class="chart-box" style="height:170px"><canvas id="g_opMes"></canvas></div>
-  </div>
+  <div class="panel"><h2>OPERAÇÕES POR MÊS</h2><div class="chart-box" style="height:170px"><canvas id="g_opMes"></canvas></div></div>
 </div>
 
-<!-- ============ TELA COLABORADOR ============ -->
 <div id="colab" class="screen" style="display:none">
   <h1 class="title">DASHBOARD ESTOQUE - COLABORADOR</h1>
   <div class="row">
-    <div class="card"><div class="lbl">TOP 1 COLABORADOR</div><div class="big" id="c_top">-</div>
-      <div class="lbl" style="margin-top:8px">DEMANDAS REALIZADAS</div><div class="sub" id="c_topd">-</div><div class="ico">🏆</div></div>
-    <div class="card"><div class="lbl">TOTAL DE SKU MOVIMENTADOS</div><div class="big" id="c_sku">-</div>
-      <div class="lbl" style="margin-top:8px">TOTAL DE UNIDADES</div><div class="sub" id="c_uni">-</div><div class="ico">📦</div></div>
+    <div class="card"><div class="lbl">TOP 1 COLABORADOR</div><div class="big" id="c_top">-</div><div class="lbl" style="margin-top:8px">DEMANDAS REALIZADAS</div><div class="sub" id="c_topd">-</div><div class="ico">🏆</div></div>
+    <div class="card"><div class="lbl">TOTAL DE SKU MOVIMENTADOS</div><div class="big" id="c_sku">-</div><div class="lbl" style="margin-top:8px">TOTAL DE UNIDADES</div><div class="sub" id="c_uni">-</div><div class="ico">📦</div></div>
     <div class="date-card"><input type="date" id="c_d1"><input type="date" id="c_d2"></div>
   </div>
-
   <div class="grid2">
-    <div class="panel"><h2>TOTAL DE DEMANDAS POR COLABORADOR</h2>
-      <div class="chart-box" style="height:260px"><canvas id="c_funnel"></canvas></div>
-      <h2 style="text-align:center;margin-top:6px">STATUS OPERACIONAL</h2>
-      <div class="chart-box" style="height:150px"><canvas id="c_status"></canvas></div></div>
-    <div class="panel"><h2>MOVIMENTAÇÃO DETALHADA</h2>
-      <div id="c_sankey" style="width:100%;height:250px"></div>
-      <h2 style="margin-top:10px">UNIDADES MOVIMENTADAS POR COLABORADOR</h2>
-      <div class="chart-box" style="height:180px"><canvas id="c_uniCol"></canvas></div></div>
+    <div class="panel"><h2>TOTAL DE DEMANDAS POR COLABORADOR</h2><div class="chart-box" style="height:260px"><canvas id="c_funnel"></canvas></div>
+      <h2 style="text-align:center;margin-top:6px">STATUS OPERACIONAL</h2><div class="chart-box" style="height:150px"><canvas id="c_status"></canvas></div></div>
+    <div class="panel"><h2>MOVIMENTAÇÃO DETALHADA</h2><div id="c_sankey" style="width:100%;height:250px"></div>
+      <h2 style="margin-top:10px">UNIDADES MOVIMENTADAS POR COLABORADOR</h2><div class="chart-box" style="height:180px"><canvas id="c_uniCol"></canvas></div></div>
   </div>
 </div>
 
 <script>
-// ====== CONFIG ======
-// COLE AQUI OS DOIS LINKS CSV PUBLICADOS (Arquivo > Publicar na web > CSV):
-const CSV_DADOS = "https://docs.google.com/spreadsheets/d/e/2PACX-1vQAKVV1xdB7jYipdvO7Az3hba8xoHFqJuENQJajqqvcxxcAZUMnEtDRTArCphO4Bwu2Y5JACaLZ-W8X/pub?gid=87518667&single=true&output=csv";
-const CSV_MOV   = "https://docs.google.com/spreadsheets/d/e/2PACX-1vQAKVV1xdB7jYipdvO7Az3hba8xoHFqJuENQJajqqvcxxcAZUMnEtDRTArCphO4Bwu2Y5JACaLZ-W8X/pub?gid=924536766&single=true&output=csv";
+var OP="#E8791E",OPL="#f5b878";
+var MESES=['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
+var RAW=[],charts={};
 
-const OP = "#E8791E", OPL="#f5b878", OPM="#f0913f";
-
-// ====== CSV PARSER + FETCH ======
-function parseCSV(text){
-  const rows=[];let row=[],val='',q=false;
-  for(let i=0;i<text.length;i++){const c=text[i];
-    if(q){if(c==='"'){if(text[i+1]==='"'){val+='"';i++;}else q=false;}else val+=c;}
-    else{if(c==='"')q=true;
-      else if(c===','){row.push(val);val='';}
-      else if(c==='\n'){row.push(val);rows.push(row);row=[];val='';}
-      else if(c==='\r'){}
-      else val+=c;}}
-  if(val!==''||row.length){row.push(val);rows.push(row);}
-  return rows;
-}
-function fetchCSV(url){
-  return fetch(url).then(r=>r.text()).then(txt=>{
-    const rows=parseCSV(txt).filter(r=>r.some(c=>c&&c.trim()));
-    if(!rows.length)return {cols:[],rows:[]};
-    const cols=rows[0].map(c=>(c||'').trim());
-    const data=rows.slice(1).map(r=>{const o={};cols.forEach((c,i)=>o[c]=r[i]!=null?r[i]:null);return o;});
-    return {cols,rows:data};
-  });
-}
-
-// Normaliza nome de coluna (remove espaços/acentos p/ casar entre guias)
 function norm(s){return (s||'').toString().toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/\s+/g,' ').trim();}
-function pick(row,names){
-  for(const k in row){const nk=norm(k);
-    for(const n of names){if(nk===norm(n))return row[k];}}
-  return null;
-}
-function num(v){if(v==null)return 0;if(typeof v==='number')return v;
-  const n=parseFloat(String(v).replace(/\./g,'').replace(',','.'));return isNaN(n)?0:n;}
-function parseDate(v){
-  if(v==null||v==='')return null;
-  if(v instanceof Date)return isNaN(v)?null:v;
-  const s=String(v).trim();
-  // dd/mm/yyyy ou dd/mm/yy
-  let m=s.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{2,4})/);
-  if(m){let y=+m[3];if(y<100)y+=2000;return new Date(y,+m[2]-1,+m[1]);}
-  // yyyy-mm-dd
-  m=s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
-  if(m)return new Date(+m[1],+m[2]-1,+m[3]);
-  const d=new Date(s);return isNaN(d)?null:d;
-}
-const MESES=['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
-
-let ALL=[]; // linhas unificadas
-
-function unify(datasets){
-  const out=[];
-  datasets.forEach(ds=>{
-    ds.rows.forEach(r=>{
-      const dataRaw = pick(r,['DATA','DATA INICIAL']);
-      out.push({
-        data: parseDate(dataRaw),
-        cliente: (pick(r,['CLIENTE'])||'').toString().trim(),
-        movimento: (pick(r,['MOVIMENTO'])||'').toString().trim(),
-        colaborador: (pick(r,['COLABORADOR'])||'').toString().trim(),
-        sku: num(pick(r,['QTD DE SKU'])),
-        volumes: num(pick(r,['QTD DE VOLUMES'])),
-        unidades: num(pick(r,['QTD DE UNIDADES'])),
-        pallets: num(pick(r,['QTD DE PALLETS'])),
-        divergencia: pick(r,['DIVERGENCIA','DIVERGÊNCIA','ERROS?']),
-        status: (pick(r,['STATUS'])||'').toString().trim()
-      });
-    });
-  });
-  // dedup simples: remove linhas totalmente vazias
-  return out.filter(x=>x.cliente||x.colaborador||x.movimento);
-}
-
-// ====== FILTRO DE DATA ======
-function filtByDate(rows,d1,d2){
-  return rows.filter(r=>{
-    if(!r.data)return true;
-    if(d1&&r.data<d1)return false;
-    if(d2&&r.data>d2)return false;
-    return true;
-  });
-}
-
-// ====== AGREGAÇÕES ======
-function groupSum(rows,keyFn,valFn){
-  const m={};rows.forEach(r=>{const k=keyFn(r);if(!k)return;m[k]=(m[k]||0)+valFn(r);});return m;}
-function groupCount(rows,keyFn){
-  const m={};rows.forEach(r=>{const k=keyFn(r);if(!k)return;m[k]=(m[k]||0)+1;});return m;}
-function sortDesc(obj){return Object.entries(obj).sort((a,b)=>b[1]-a[1]);}
-function topN(obj,n){return sortDesc(obj).slice(0,n);}
-
-let charts={};
-function destroy(id){if(charts[id]){charts[id].destroy();delete charts[id];}}
-function barH(id,labels,data,color){
-  destroy(id);const ctx=document.getElementById(id);
-  charts[id]=new Chart(ctx,{type:'bar',data:{labels,datasets:[{data,backgroundColor:color||OPL,borderRadius:3}]},
-    options:{indexAxis:'y',responsive:true,maintainAspectRatio:false,
-      plugins:{legend:{display:false},datalabels:false},
-      scales:{x:{display:false,grid:{display:false}},
-        y:{ticks:{color:'#fff',font:{size:11,weight:'600'}},grid:{display:false}}},
-      animation:false}});
-  addValueLabels(id,'y');
-}
-function barV(id,labels,data,color){
-  destroy(id);const ctx=document.getElementById(id);
-  charts[id]=new Chart(ctx,{type:'bar',data:{labels,datasets:[{data,backgroundColor:color||OPL,borderRadius:3}]},
-    options:{responsive:true,maintainAspectRatio:false,
-      plugins:{legend:{display:false}},
-      scales:{y:{display:false,grid:{display:false}},
-        x:{ticks:{color:'#fff',font:{size:11}},grid:{display:false}}},
-      animation:false}});
-  addValueLabels(id,'x');
-}
-// Rótulos de valor desenhados manualmente
-function addValueLabels(id,axis){
-  const ch=charts[id];if(!ch)return;
-  ch.options.plugins.tooltip={enabled:true};
-  const orig=ch.draw.bind(ch);
-  ch.draw=function(){orig();
-    const {ctx}=ch;ctx.save();ctx.fillStyle='#fff';ctx.font='bold 11px Segoe UI';
-    ch.data.datasets[0].data.forEach((v,i)=>{
-      const meta=ch.getDatasetMeta(0).data[i];if(!meta)return;
-      if(axis==='y'){ctx.textAlign='left';ctx.textBaseline='middle';
-        ctx.fillText(fmt(v),meta.x+5,meta.y);}
-      else{ctx.textAlign='center';ctx.textBaseline='bottom';
-        ctx.fillText(fmt(v),meta.x,meta.y-3);}
-    });ctx.restore();};
-  ch.update();
-}
-function fmt(n){return n.toLocaleString('pt-BR');}
+function fmt(n){return Math.round(n).toLocaleString('pt-BR');}
 function fmtK(n){if(n>=1e6)return (n/1e6).toFixed(0)+' Mi';if(n>=1000)return (n/1000).toFixed(0)+' Mil';return fmt(n);}
+function parseISO(s){if(!s)return null;var p=s.split('-');return new Date(+p[0],+p[1]-1,+p[2]);}
+function destroy(id){if(charts[id]){charts[id].destroy();delete charts[id];}}
 
-// ====== RENDER GERAL ======
+function groupSum(rows,kf,vf){var m={};rows.forEach(function(r){var k=kf(r);if(!k)return;m[k]=(m[k]||0)+vf(r);});return m;}
+function groupCount(rows,kf){var m={};rows.forEach(function(r){var k=kf(r);if(!k)return;m[k]=(m[k]||0)+1;});return m;}
+function sortDesc(o){return Object.keys(o).map(function(k){return[k,o[k]];}).sort(function(a,b){return b[1]-a[1];});}
+function topN(o,n){return sortDesc(o).slice(0,n);}
+
+function barH(id,labels,data){destroy(id);
+  charts[id]=new Chart(document.getElementById(id),{type:'bar',data:{labels:labels,datasets:[{data:data,backgroundColor:OPL,borderRadius:3}]},
+    options:{indexAxis:'y',responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},
+    scales:{x:{display:false,grid:{display:false}},y:{ticks:{color:'#fff',font:{size:11,weight:'600'}},grid:{display:false}}},animation:false}});
+  labelBars(id,'y');}
+function barV(id,labels,data){destroy(id);
+  charts[id]=new Chart(document.getElementById(id),{type:'bar',data:{labels:labels,datasets:[{data:data,backgroundColor:OPL,borderRadius:3}]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},
+    scales:{y:{display:false,grid:{display:false}},x:{ticks:{color:'#fff',font:{size:11}},grid:{display:false}}},animation:false}});
+  labelBars(id,'x');}
+function labelBars(id,axis){var ch=charts[id];if(!ch)return;var od=ch.draw.bind(ch);
+  ch.draw=function(){od();var ctx=ch.ctx;ctx.save();ctx.fillStyle='#fff';ctx.font='bold 11px Segoe UI';
+    ch.data.datasets[0].data.forEach(function(v,i){var m=ch.getDatasetMeta(0).data[i];if(!m)return;
+      if(axis==='y'){ctx.textAlign='left';ctx.textBaseline='middle';ctx.fillText(fmt(v),m.x+5,m.y);}
+      else{ctx.textAlign='center';ctx.textBaseline='bottom';ctx.fillText(fmt(v),m.x,m.y-3);}});ctx.restore();};
+  ch.update();}
+
+function filtByDate(rows,d1,d2){return rows.filter(function(r){var d=parseISO(r.data);
+  if(!d)return true;if(d1&&d<d1)return false;if(d2&&d>d2)return false;return true;});}
+
 function renderGeral(rows){
-  // Cliente top por nº de operações
-  const opCli=groupCount(rows,r=>r.cliente);
-  const top=sortDesc(opCli)[0]||['-',0];
+  var opCli=groupCount(rows,function(r){return r.cliente;});
+  var top=sortDesc(opCli)[0]||['-',0];
   document.getElementById('g_topcli').textContent=top[0];
   document.getElementById('g_topval').textContent=fmt(top[1]);
-  // Pallets armazenados: soma de pallets (entradas - saídas aproximado = soma)
-  const palletsTot=rows.reduce((s,r)=>s+r.pallets,0);
-  document.getElementById('g_pallets').textContent=fmt(Math.round(palletsTot));
+  document.getElementById('g_pallets').textContent=fmt(rows.reduce(function(s,r){return s+r.pallets;},0));
   document.getElementById('g_mov').textContent=fmt(rows.length);
-  const divCount=rows.filter(r=>r.divergencia&&String(r.divergencia).trim()&&!/^(n[aã]o|nao|-|0)$/i.test(String(r.divergencia).trim())).length;
-  document.getElementById('g_div').textContent=fmt(divCount);
+  var divC=rows.filter(function(r){var d=norm(r.divergencia);return d&&!/^(NAO|-|0)$/.test(d);}).length;
+  document.getElementById('g_div').textContent=fmt(divC);
 
-  // Pallets por mês (saldo mensal)
-  const palMes=new Array(12).fill(0);
-  rows.forEach(r=>{if(r.data)palMes[r.data.getMonth()]+=r.pallets;});
-  const mesesUsados=[];const palMesData=[];
-  palMes.forEach((v,i)=>{if(v!==0||rows.some(r=>r.data&&r.data.getMonth()===i)){mesesUsados.push(MESES[i]);palMesData.push(Math.round(v));}});
-  barV('g_palletMes',mesesUsados,palMesData);
+  var palMes=new Array(12).fill(0),hasMes=new Array(12).fill(false);
+  rows.forEach(function(r){var d=parseISO(r.data);if(d){palMes[d.getMonth()]+=r.pallets;hasMes[d.getMonth()]=true;}});
+  var mLab=[],mVal=[];palMes.forEach(function(v,i){if(hasMes[i]){mLab.push(MESES[i]);mVal.push(v);}});
+  barV('g_palletMes',mLab,mVal);
 
-  // Pallets por cliente
-  const palCli=topN(groupSum(rows,r=>r.cliente,r=>r.pallets),9).filter(x=>x[1]>0);
-  barH('g_palCli',palCli.map(x=>x[0]),palCli.map(x=>Math.round(x[1])));
+  var palCli=topN(groupSum(rows,function(r){return r.cliente;},function(r){return r.pallets;}),9).filter(function(x){return x[1]>0;});
+  barH('g_palCli',palCli.map(function(x){return x[0];}),palCli.map(function(x){return x[1];}));
+  var opC=topN(opCli,9);
+  barH('g_opCli',opC.map(function(x){return x[0];}),opC.map(function(x){return x[1];}));
 
-  // Operações por cliente
-  const opC=topN(opCli,9);
-  barH('g_opCli',opC.map(x=>x[0]),opC.map(x=>x[1]));
-
-  // Operações por mês
-  const opMes=new Array(12).fill(0);
-  rows.forEach(r=>{if(r.data)opMes[r.data.getMonth()]++;});
-  const om=[],omd=[];opMes.forEach((v,i)=>{if(v>0){om.push(MESES[i]);omd.push(v);}});
-  barV('g_opMes',om,omd);
+  var opMes=new Array(12).fill(0);rows.forEach(function(r){var d=parseISO(r.data);if(d)opMes[d.getMonth()]++;});
+  var oL=[],oV=[];opMes.forEach(function(v,i){if(v>0){oL.push(MESES[i]);oV.push(v);}});
+  barV('g_opMes',oL,oV);
 }
 
-// ====== RENDER COLABORADOR ======
 function renderColab(rows){
-  const dem=groupCount(rows,r=>r.colaborador);
-  const top=sortDesc(dem)[0]||['-',0];
+  var dem=groupCount(rows,function(r){return r.colaborador;});
+  var top=sortDesc(dem)[0]||['-',0];
   document.getElementById('c_top').textContent=top[0];
   document.getElementById('c_topd').textContent=fmt(top[1]);
-  const skuTot=rows.reduce((s,r)=>s+r.sku,0);
-  document.getElementById('c_sku').textContent=fmtK(skuTot);
-  const uniTot=rows.reduce((s,r)=>s+r.unidades,0);
-  document.getElementById('c_uni').textContent=fmt(Math.round(uniTot));
+  document.getElementById('c_sku').textContent=fmtK(rows.reduce(function(s,r){return s+r.sku;},0));
+  document.getElementById('c_uni').textContent=fmt(rows.reduce(function(s,r){return s+r.unidades;},0));
 
-  // Funil demandas por colaborador (barra horizontal com %)
-  const demS=sortDesc(dem);const totalDem=demS.reduce((s,x)=>s+x[1],0);
+  var demS=sortDesc(dem);var totalDem=demS.reduce(function(s,x){return s+x[1];},0)||1;
   destroy('c_funnel');
   charts['c_funnel']=new Chart(document.getElementById('c_funnel'),{type:'bar',
-    data:{labels:demS.map(x=>x[0]),datasets:[{data:demS.map(x=>x[1]),backgroundColor:OPL,borderRadius:3}]},
-    options:{indexAxis:'y',responsive:true,maintainAspectRatio:false,
-      plugins:{legend:{display:false}},
-      scales:{x:{display:false},y:{ticks:{color:'#fff',font:{weight:'600'}},grid:{display:false}}},
-      animation:false}});
-  const fc=charts['c_funnel'];const od=fc.draw.bind(fc);
-  fc.draw=function(){od();const{ctx}=fc;ctx.save();ctx.fillStyle='#5a2d0c';ctx.font='bold 12px Segoe UI';
+    data:{labels:demS.map(function(x){return x[0];}),datasets:[{data:demS.map(function(x){return x[1];}),backgroundColor:OPL,borderRadius:3}]},
+    options:{indexAxis:'y',responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},
+    scales:{x:{display:false},y:{ticks:{color:'#fff',font:{weight:'600'}},grid:{display:false}}},animation:false}});
+  var fc=charts['c_funnel'];var od=fc.draw.bind(fc);
+  fc.draw=function(){od();var ctx=fc.ctx;ctx.save();ctx.fillStyle='#5a2d0c';ctx.font='bold 12px Segoe UI';
     ctx.textAlign='center';ctx.textBaseline='middle';
-    fc.data.datasets[0].data.forEach((v,i)=>{const m=fc.getDatasetMeta(0).data[i];if(!m)return;
-      const pct=((v/totalDem)*100).toFixed(2).replace('.',',')+'%';
-      if(m.width>40)ctx.fillText(pct,(m.base+m.x)/2,m.y);});ctx.restore();};
+    fc.data.datasets[0].data.forEach(function(v,i){var m=fc.getDatasetMeta(0).data[i];if(!m)return;
+      if(m.width>40)ctx.fillText(((v/totalDem)*100).toFixed(2).replace('.',',')+'%',(m.base+m.x)/2,m.y);});ctx.restore();};
   fc.update();
 
-  // Status operacional (rosca)
-  let fin=0,pend=0;
-  rows.forEach(r=>{const s=norm(r.status);
-    if(s.includes('PEND'))pend++;else fin++;});
+  var fin=0,pend=0;rows.forEach(function(r){if(norm(r.status).indexOf('PEND')>-1)pend++;else fin++;});
   destroy('c_status');
   charts['c_status']=new Chart(document.getElementById('c_status'),{type:'doughnut',
     data:{labels:['FINALIZADO','PENDENTE'],datasets:[{data:[fin,pend],backgroundColor:['#5a2d0c',OPL]}]},
     options:{responsive:true,maintainAspectRatio:false,cutout:'62%',
-      plugins:{legend:{position:'right',labels:{color:'#fff',boxWidth:10,font:{size:10}}}},animation:false}});
+    plugins:{legend:{position:'right',labels:{color:'#fff',boxWidth:10,font:{size:10}}}},animation:false}});
 
-  // Unidades por colaborador
-  const uniCol=sortDesc(groupSum(rows,r=>r.colaborador,r=>r.unidades)).filter(x=>x[1]>0);
-  barH('c_uniCol',uniCol.map(x=>x[0]),uniCol.map(x=>Math.round(x[1])));
+  var uniCol=sortDesc(groupSum(rows,function(r){return r.colaborador;},function(r){return r.unidades;})).filter(function(x){return x[1]>0;});
+  barH('c_uniCol',uniCol.map(function(x){return x[0];}),uniCol.map(function(x){return x[1];}));
 
-  // Sankey Colaborador -> Movimento -> Cliente
   drawSankey(rows);
 }
 
-// ====== SANKEY ======
 function drawSankey(rows){
-  const el=document.getElementById('c_sankey');el.innerHTML='';
-  const W=el.clientWidth||600,H=250;
-  const svg=d3.select(el).append('svg').attr('width',W).attr('height',H);
-  const topCol=topN(groupCount(rows,r=>r.colaborador),4).map(x=>x[0]);
-  const topMov=topN(groupCount(rows,r=>r.movimento),3).map(x=>x[0]);
-  const topCli=topN(groupCount(rows,r=>r.cliente),5).map(x=>x[0]);
-  const nodesArr=[],idx={};
-  function add(n){if(!(n in idx)){idx[n]=nodesArr.length;nodesArr.push({name:n});}return idx[n];}
-  topCol.forEach(add);topMov.forEach(add);topCli.forEach(add);
-  const linkMap={};
-  rows.forEach(r=>{
-    if(topCol.includes(r.colaborador)&&topMov.includes(r.movimento)){
-      const k=r.colaborador+'||'+r.movimento;linkMap[k]=(linkMap[k]||0)+1;}
-    if(topMov.includes(r.movimento)&&topCli.includes(r.cliente)){
-      const k=r.movimento+'||'+r.cliente;linkMap[k]=(linkMap[k]||0)+1;}
+  var el=document.getElementById('c_sankey');el.innerHTML='';
+  var W=el.clientWidth||600,H=250;
+  var svg=d3.select(el).append('svg').attr('width',W).attr('height',H);
+  var topCol=topN(groupCount(rows,function(r){return r.colaborador;}),4).map(function(x){return x[0];});
+  var topMov=topN(groupCount(rows,function(r){return r.movimento;}),3).map(function(x){return x[0];});
+  var topCli=topN(groupCount(rows,function(r){return r.cliente;}),5).map(function(x){return x[0];});
+  var nodes=[],idx={};
+  function add(n){if(!(n in idx)){idx[n]=nodes.length;nodes.push({name:n});}return idx[n];}
+  topCol.concat(topMov).concat(topCli).forEach(add);
+  var lm={};
+  rows.forEach(function(r){
+    if(topCol.indexOf(r.colaborador)>-1&&topMov.indexOf(r.movimento)>-1){var k=r.colaborador+'||'+r.movimento;lm[k]=(lm[k]||0)+1;}
+    if(topMov.indexOf(r.movimento)>-1&&topCli.indexOf(r.cliente)>-1){var k2=r.movimento+'||'+r.cliente;lm[k2]=(lm[k2]||0)+1;}
   });
-  const links=Object.entries(linkMap).map(([k,v])=>{const[s,t]=k.split('||');
-    return{source:idx[s],target:idx[t],value:v};}).filter(l=>l.source!=null&&l.target!=null);
+  var links=Object.keys(lm).map(function(k){var p=k.split('||');return{source:idx[p[0]],target:idx[p[1]],value:lm[k]};});
   if(!links.length){el.innerHTML='<div style="padding:20px;opacity:.7">Sem dados para o fluxo</div>';return;}
-  const sankey=d3.sankey().nodeWidth(14).nodePadding(10).extent([[80,10],[W-80,H-10]]);
-  const graph=sankey({nodes:nodesArr.map(d=>({...d})),links:links.map(d=>({...d}))});
-  svg.append('g').selectAll('path').data(graph.links).join('path')
-    .attr('d',d3.sankeyLinkHorizontal()).attr('fill','none')
-    .attr('stroke',OPL).attr('stroke-opacity',.4)
-    .attr('stroke-width',d=>Math.max(1,d.width));
-  const node=svg.append('g').selectAll('g').data(graph.nodes).join('g').attr('class','sankey-node');
-  node.append('rect').attr('x',d=>d.x0).attr('y',d=>d.y0)
-    .attr('height',d=>Math.max(2,d.y1-d.y0)).attr('width',d=>d.x1-d.x0).attr('fill','#5a2d0c');
-  node.append('text').attr('x',d=>d.x0<W/2?d.x1+4:d.x0-4)
-    .attr('y',d=>(d.y0+d.y1)/2).attr('dy','.35em')
-    .attr('text-anchor',d=>d.x0<W/2?'start':'end')
-    .text(d=>d.name+' ('+d.value+')');
+  var sankey=d3.sankey().nodeWidth(14).nodePadding(10).extent([[80,10],[W-80,H-10]]);
+  var g=sankey({nodes:nodes.map(function(d){return{name:d.name};}),links:links.map(function(d){return{source:d.source,target:d.target,value:d.value};})});
+  svg.append('g').selectAll('path').data(g.links).join('path').attr('d',d3.sankeyLinkHorizontal())
+    .attr('fill','none').attr('stroke',OPL).attr('stroke-opacity',.4).attr('stroke-width',function(d){return Math.max(1,d.width);});
+  var node=svg.append('g').selectAll('g').data(g.nodes).join('g').attr('class','sankey-node');
+  node.append('rect').attr('x',function(d){return d.x0;}).attr('y',function(d){return d.y0;})
+    .attr('height',function(d){return Math.max(2,d.y1-d.y0);}).attr('width',function(d){return d.x1-d.x0;}).attr('fill','#5a2d0c');
+  node.append('text').attr('x',function(d){return d.x0<W/2?d.x1+4:d.x0-4;}).attr('y',function(d){return (d.y0+d.y1)/2;})
+    .attr('dy','.35em').attr('text-anchor',function(d){return d.x0<W/2?'start':'end';})
+    .text(function(d){return d.name+' ('+d.value+')';});
 }
 
-// ====== INIT ======
-let RAW=[];
 function applyFilters(){
-  const g1=document.getElementById('g_d1').value,g2=document.getElementById('g_d2').value;
-  const d1=g1?new Date(g1):null,d2=g2?new Date(g2):null;if(d2)d2.setHours(23,59,59);
+  var g1=document.getElementById('g_d1').value,g2=document.getElementById('g_d2').value;
+  var d1=g1?parseISO(g1):null,d2=g2?parseISO(g2):null;
   renderGeral(filtByDate(RAW,d1,d2));
-  const c1=document.getElementById('c_d1').value,c2=document.getElementById('c_d2').value;
-  const cd1=c1?new Date(c1):null,cd2=c2?new Date(c2):null;if(cd2)cd2.setHours(23,59,59);
-  renderColab(filtByDate(RAW,cd1,cd2));
+  var c1=document.getElementById('c_d1').value,c2=document.getElementById('c_d2').value;
+  renderColab(filtByDate(RAW,c1?parseISO(c1):null,c2?parseISO(c2):null));
 }
 function showScreen(id,btn){
-  document.querySelectorAll('.screen').forEach(s=>{s.style.display='none';s.classList.remove('active');});
-  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
-  const el=document.getElementById(id);el.style.display='block';el.classList.add('active');
-  btn.classList.add('active');
+  var ss=document.querySelectorAll('.screen');for(var i=0;i<ss.length;i++){ss[i].style.display='none';ss[i].classList.remove('active');}
+  var ts=document.querySelectorAll('.tab');for(var j=0;j<ts.length;j++)ts[j].classList.remove('active');
+  var el=document.getElementById(id);el.style.display='block';el.classList.add('active');btn.classList.add('active');
   setTimeout(applyFilters,50);
 }
 
-Promise.all([fetchCSV(CSV_DADOS), fetchCSV(CSV_MOV)])
-  .then(ds=>{
-    RAW=unify(ds);
-    document.getElementById('status').style.display='none';
-    document.getElementById('geral').style.display='block';
-    // datas min/max
-    const dts=RAW.map(r=>r.data).filter(Boolean).sort((a,b)=>a-b);
-    if(dts.length){
-      const iso=d=>d.toISOString().slice(0,10);
-      ['g_d1','c_d1'].forEach(i=>document.getElementById(i).value=iso(dts[0]));
-      ['g_d2','c_d2'].forEach(i=>document.getElementById(i).value=iso(dts[dts.length-1]));
-    }
-    ['g_d1','g_d2','c_d1','c_d2'].forEach(i=>document.getElementById(i).addEventListener('change',applyFilters));
-    applyFilters();
-  })
-  .catch(e=>{
-    document.getElementById('status').innerHTML='<div class="err">Erro ao carregar a planilha.<br>'+
-    'Verifique se ela está como <b>"Qualquer pessoa com o link"</b>.<br><small>'+e+'</small></div>';
-  });
+function onData(json){
+  try{RAW=JSON.parse(json);}catch(e){RAW=[];}
+  document.getElementById('status').style.display='none';
+  document.getElementById('geral').style.display='block';
+  var dts=RAW.map(function(r){return r.data;}).filter(Boolean).sort();
+  if(dts.length){
+    ['g_d1','c_d1'].forEach(function(i){document.getElementById(i).value=dts[0];});
+    ['g_d2','c_d2'].forEach(function(i){document.getElementById(i).value=dts[dts.length-1];});
+  }
+  ['g_d1','g_d2','c_d1','c_d2'].forEach(function(i){document.getElementById(i).addEventListener('change',applyFilters);});
+  applyFilters();
+}
+function onErr(e){
+  document.getElementById('status').innerHTML='<div class="err">Erro ao carregar: '+(e&&e.message?e.message:e)+'</div>';
+}
+
+google.script.run.withSuccessHandler(onData).withFailureHandler(onErr).getData();
 </script>
 </body>
 </html>
