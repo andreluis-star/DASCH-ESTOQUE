@@ -111,20 +111,32 @@ svg text{fill:#fff;font-size:11px;font-family:'Segoe UI',Arial}
 
 <script>
 // ====== CONFIG ======
-const SHEET_ID = "1fH935emBfRqEH45cF6Z-OF1hpsmwCENqddSwHIZpsTU";
-const GUIAS = ["DADOS","MOVIMENTAÇÃO APK"];
+// COLE AQUI OS DOIS LINKS CSV PUBLICADOS (Arquivo > Publicar na web > CSV):
+const CSV_DADOS = "https://docs.google.com/spreadsheets/d/e/2PACX-1vQAKVV1xdB7jYipdvO7Az3hba8xoHFqJuENQJajqqvcxxcAZUMnEtDRTArCphO4Bwu2Y5JACaLZ-W8X/pub?gid=87518667&single=true&output=csv";
+const CSV_MOV   = "https://docs.google.com/spreadsheets/d/e/2PACX-1vQAKVV1xdB7jYipdvO7Az3hba8xoHFqJuENQJajqqvcxxcAZUMnEtDRTArCphO4Bwu2Y5JACaLZ-W8X/pub?gid=924536766&single=true&output=csv";
+
 const OP = "#E8791E", OPL="#f5b878", OPM="#f0913f";
 
-// ====== FETCH GVIZ ======
-function fetchSheet(name){
-  const url=`https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx=out:json&sheet=${encodeURIComponent(name)}`;
-  return fetch(url).then(r=>r.text()).then(t=>{
-    const json=JSON.parse(t.substring(t.indexOf('{'),t.lastIndexOf('}')+1));
-    const cols=json.table.cols.map(c=>(c.label||c.id||'').trim());
-    const rows=json.table.rows.map(r=>{
-      const o={}; r.c.forEach((cell,i)=>{o[cols[i]]=cell?cell.v:null;}); return o;
-    });
-    return {cols,rows};
+// ====== CSV PARSER + FETCH ======
+function parseCSV(text){
+  const rows=[];let row=[],val='',q=false;
+  for(let i=0;i<text.length;i++){const c=text[i];
+    if(q){if(c==='"'){if(text[i+1]==='"'){val+='"';i++;}else q=false;}else val+=c;}
+    else{if(c==='"')q=true;
+      else if(c===','){row.push(val);val='';}
+      else if(c==='\n'){row.push(val);rows.push(row);row=[];val='';}
+      else if(c==='\r'){}
+      else val+=c;}}
+  if(val!==''||row.length){row.push(val);rows.push(row);}
+  return rows;
+}
+function fetchCSV(url){
+  return fetch(url).then(r=>r.text()).then(txt=>{
+    const rows=parseCSV(txt).filter(r=>r.some(c=>c&&c.trim()));
+    if(!rows.length)return {cols:[],rows:[]};
+    const cols=rows[0].map(c=>(c||'').trim());
+    const data=rows.slice(1).map(r=>{const o={};cols.forEach((c,i)=>o[c]=r[i]!=null?r[i]:null);return o;});
+    return {cols,rows:data};
   });
 }
 
@@ -138,11 +150,16 @@ function pick(row,names){
 function num(v){if(v==null)return 0;if(typeof v==='number')return v;
   const n=parseFloat(String(v).replace(/\./g,'').replace(',','.'));return isNaN(n)?0:n;}
 function parseDate(v){
-  if(v==null)return null;
-  if(v instanceof Date)return v;
-  if(typeof v==='string'&&v.startsWith('Date(')){
-    const p=v.match(/Date\((\d+),(\d+),(\d+)/);if(p)return new Date(+p[1],+p[2],+p[3]);}
-  const d=new Date(v);return isNaN(d)?null:d;
+  if(v==null||v==='')return null;
+  if(v instanceof Date)return isNaN(v)?null:v;
+  const s=String(v).trim();
+  // dd/mm/yyyy ou dd/mm/yy
+  let m=s.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{2,4})/);
+  if(m){let y=+m[3];if(y<100)y+=2000;return new Date(y,+m[2]-1,+m[1]);}
+  // yyyy-mm-dd
+  m=s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
+  if(m)return new Date(+m[1],+m[2]-1,+m[3]);
+  const d=new Date(s);return isNaN(d)?null:d;
 }
 const MESES=['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
 
@@ -366,7 +383,7 @@ function showScreen(id,btn){
   setTimeout(applyFilters,50);
 }
 
-Promise.all(GUIAS.map(fetchSheet))
+Promise.all([fetchCSV(CSV_DADOS), fetchCSV(CSV_MOV)])
   .then(ds=>{
     RAW=unify(ds);
     document.getElementById('status').style.display='none';
